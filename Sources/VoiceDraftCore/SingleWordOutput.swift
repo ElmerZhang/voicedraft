@@ -18,6 +18,20 @@ public enum SingleWordOutput {
         return core.count <= (core.unicodeScalars.contains(where: isCJK) ? 4 : 40)
     }
 
+    /// A bare word followed by its complete letter-by-letter spelling. Longer sentences
+    /// need the writing model to distinguish a confirmation from a spelling lesson.
+    static func spellingConfirmation(_ transcript: String) -> String? {
+        let text = stripTerminal(transcript)
+        let word = text.prefix { $0.isASCII && $0.isLetter }
+        let rest = text[word.endIndex...]
+        guard word.count > 1, let separator = rest.first, " ,，、".contains(separator),
+              let last = rest.last, last.isASCII && last.isLetter else { return nil }
+        let letters = rest.split { " ,，、-".contains($0) }
+        guard letters.count == word.count, letters.allSatisfy({ $0.count == 1 }),
+              letters.joined().lowercased() == word.lowercased() else { return nil }
+        return String(word)
+    }
+
     /// Polish result for a single-word transcript: the output with trailing terminal punctuation removed.
     /// Any other input, or an output that is no longer a single token, returns `output` unchanged.
     public static func finalize(_ output: String, transcript: String) -> String {

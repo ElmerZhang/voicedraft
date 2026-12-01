@@ -295,6 +295,21 @@
    ]
   },
   {
+   "id": "spelling-confirmation-in-sentence",
+   "transcript": "我们要输入 Athena A T H E N A。",
+   "accepted": ["我们要输入 Athena。"]
+  },
+  {
+   "id": "spelling-confirmation-bare-word",
+   "transcript": "Willow, W I L L O W.",
+   "accepted": ["Willow"]
+  },
+  {
+   "id": "keep-explicit-letter-dictation",
+   "transcript": "请逐字母写下 Willow 的拼写：W I L L O W。",
+   "accepted": ["请逐字母写下 Willow 的拼写：W I L L O W。"]
+  },
+  {
    "id": "english-fillers",
    "transcript": "Um, so the build, like, failed again, you know, on CI.",
    "accepted": [

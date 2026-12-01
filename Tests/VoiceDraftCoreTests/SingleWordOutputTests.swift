@@ -2,6 +2,17 @@ import XCTest
 @testable import VoiceDraftCore
 
 final class SingleWordOutputTests: XCTestCase {
+    func testCompleteSpellingConfirmsOneWord() {
+        XCTAssertEqual(SingleWordOutput.spellingConfirmation("Athena A T H E N A"), "Athena")
+        let spoken = "Willow，w-i-l-l-o-w。"
+        XCTAssertEqual(SingleWordOutput.spellingConfirmation(spoken), "Willow")
+        XCTAssertEqual(PolishOutput.finalize("Willow.", transcript: spoken, protectedTerms: []), "Willow")
+        for text in ["A T H E N A", "Willow W I L O W", "Willow W I L L O X",
+                     "Athena 的拼写是 A T H E N A。", "“Athena A T H E N A”", "AB-A-B"] {
+            XCTAssertNil(SingleWordOutput.spellingConfirmation(text), text)
+        }
+    }
+
     func testSingleWordOutputDropsTerminalPunctuation() {
         let cases: [(transcript: String, output: String, expected: String)] = [
             ("测试。", "测试。", "测试"),

@@ -4,8 +4,9 @@ import Foundation
 public enum PolishOutput {
     /// Strips the terminal punctuation of a one-word dictation, then applies conservative typography.
     public static func finalize(_ output: String, transcript: String, protectedTerms: [String]) -> String {
-        if SingleWordOutput.isSingleWord(transcript) {
-            return PolishTypography.apply(SingleWordOutput.finalize(output, transcript: transcript), protectedTerms: protectedTerms)
+        let word = SingleWordOutput.spellingConfirmation(transcript) ?? transcript
+        if SingleWordOutput.isSingleWord(word) {
+            return PolishTypography.apply(SingleWordOutput.finalize(output, transcript: word), protectedTerms: protectedTerms)
         }
         return PolishTypography.apply(restoringTerminalMark(of: transcript, in: output), protectedTerms: protectedTerms)
     }

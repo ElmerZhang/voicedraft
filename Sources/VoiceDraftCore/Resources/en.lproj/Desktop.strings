@@ -198,7 +198,7 @@
 
 "Choose input device" = "Choose input device";
 
-"Don't show again for this app" = "Don't show again for this app";
+"Don't show again for %@" = "Don't show again for %@";
 "Paste confirmations" = "Paste confirmations";
 "Hidden after sending a paste in these apps. Copy remains available when nothing was sent." = "Hidden after sending a paste in these apps. Copy remains available when nothing was sent.";
 "Show again" = "Show again";

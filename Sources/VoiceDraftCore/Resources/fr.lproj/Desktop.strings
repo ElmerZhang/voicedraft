@@ -198,7 +198,7 @@
 
 "Choose input device" = "Choisir un périphérique d’entrée";
 
-"Don't show again for this app" = "Ne plus afficher pour cette app";
+"Don't show again for %@" = "Ne plus afficher pour %@";
 "Paste confirmations" = "Confirmations de collage";
 "Hidden after sending a paste in these apps. Copy remains available when nothing was sent." = "Masquées après l’envoi du collage à ces apps. Copier reste disponible si rien n’a été envoyé.";
 "Show again" = "Réafficher";

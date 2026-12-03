@@ -174,13 +174,13 @@ struct RecordingHUD: View {
                             .background(.white.opacity(0.13), in: Capsule()).contentShape(Capsule())
                     }.buttonStyle(.plain)
                 }
-                if state.canHidePasteConfirmation {
+                if state.canHidePasteConfirmation, let app = state.pasteConfirmationApp {
                     Button { state.hidePasteConfirmationForApp() } label: {
-                        Text(D("Don't show again for this app"))
+                        Text(String(format: D("Don't show again for %@"), app.name))
                             .font(.system(size: 12)).foregroundStyle(.white.opacity(0.7))
-                            .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                            .multilineTextAlignment(.center).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                             .padding(.horizontal, 8).padding(.vertical, 8).contentShape(Rectangle())
-                    }.buttonStyle(.plain).help(state.pasteConfirmationApp?.name ?? "")
+                    }.buttonStyle(.plain).help(app.name)
                 }
                 if failure {
                     Button { state.page = "Studio"; state.showMain?(); state.dismissHUD() } label: {

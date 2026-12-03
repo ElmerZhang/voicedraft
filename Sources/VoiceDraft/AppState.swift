@@ -186,7 +186,7 @@ final class AppState: ObservableObject {
         case "screen-context": phase = "recording"; hudKind = .live; screenContextTermCount = 12
         case "screen-context-compact": phase = "recording"; hudKind = .compact; screenContextTermCount = 12
         case "processing": phase = "processing"; hudKind = .live
-        case "paste-sent": presentQueuedPaste(hudText, offerCopy: true, bundleID: "com.example.preview", applicationName: "Preview Browser")
+        case "paste-sent": presentQueuedPaste(hudText, offerCopy: true, bundleID: "com.example.preview", applicationName: "Preview Browser Developer Edition")
         case "failure": hudKind = .failure; hudText = liveTranscript; error = "The speech connection ended before the final result."
         case "notice": hudKind = .notice; hudText = ""; error = "Nothing to insert yet. Dictate first."
         case "long-result": hudKind = .result; hudText = Array(repeating: "这是用于检查长文本滚动的示例，不会发送到任何模型。", count: 18).joined(separator: "\n")

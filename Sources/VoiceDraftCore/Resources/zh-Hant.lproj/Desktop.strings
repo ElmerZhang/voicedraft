@@ -198,7 +198,7 @@
 
 "Choose input device" = "選擇輸入裝置";
 
-"Don't show again for this app" = "此 App 不再提示";
+"Don't show again for %@" = "在 %@ 中不再提示";
 "Paste confirmations" = "貼上提示";
 "Hidden after sending a paste in these apps. Copy remains available when nothing was sent." = "向以下 App 傳送貼上後不再提示。未能傳送時，仍會提供複製按鈕。";
 "Show again" = "恢復提示";

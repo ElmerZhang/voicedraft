@@ -26,12 +26,12 @@ final class InsertionTargetPolicyTests: XCTestCase {
         XCTAssertEqual(decide(.currentInput, start: opaque, current: writable, sameElement: false), .current)
     }
 
-    func testCurrentInputRefusesNoFocusNonEditableAndSecure() {
-        XCTAssertEqual(decide(.currentInput, start: writable, current: nil), .blocked(.noFocus))
+    func testCurrentInputSendsEvenWithNoFocusNonEditableOrSecureFocus() {
+        XCTAssertEqual(decide(.currentInput, start: writable, current: nil), .current)
         var readOnly = writable; readOnly.editable = false
-        XCTAssertEqual(decide(.currentInput, start: writable, current: readOnly), .blocked(.notEditable))
+        XCTAssertEqual(decide(.currentInput, start: writable, current: readOnly), .current)
         var password = writable; password.secure = true; password.editable = false
-        XCTAssertEqual(decide(.currentInput, start: writable, current: password), .blocked(.secureField))
+        XCTAssertEqual(decide(.currentInput, start: writable, current: password), .current)
         XCTAssertEqual(InsertionBlockReason.noFocus.message, "No text field is focused. Copy the result instead.")
         XCTAssertEqual(InsertionBlockReason.notEditable.message, InsertionBlockReason.noFocus.message)
     }

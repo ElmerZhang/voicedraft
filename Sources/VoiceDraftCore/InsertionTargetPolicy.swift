@@ -58,7 +58,7 @@ public enum InsertionTargetPolicy {
     }
 
     public enum Decision: Equatable, Sendable {
-        /// Paste into the delivery-time capture (`currentInput`).
+        /// Send Command-V, including when Accessibility could not identify a target.
         case current
         /// Paste into the validated start capture (`selection`).
         case start
@@ -73,10 +73,7 @@ public enum InsertionTargetPolicy {
                               sameWindow: Bool, sameElement: Bool, selectionMatches: Bool) -> Decision {
         switch binding {
         case .currentInput:
-            guard let current else { return .blocked(.noFocus) }
-            // Password fields are classified non-writable; name them first.
-            if current.secure { return .blocked(.secureField) }
-            return current.editable ? .current : .blocked(.notEditable)
+            return .current
         case .selection:
             guard let start else { return .blocked(.noFocus) }
             if start.secure { return .blocked(.secureField) }

@@ -4,8 +4,7 @@ public enum TextInputCapability: Equatable { case writable, notWritable, opaque 
 
 /// A focused editor can accept a paste even when AX cannot replace its text.
 /// Chromium's editable web fields expose a writable selection range in that case.
-/// Classification follows "paste unless there is evidence the focus is not an
-/// input": see `capability` and `nonInputRoles`.
+/// Ordinary dictation uses the classification to decide how to report a paste.
 public struct TextInputCapabilities {
     public var role: String
     public var enabled: Bool
@@ -39,9 +38,8 @@ public struct TextInputCapabilities {
         "AXRuler", "AXRulerMarker", "AXHelpTag", "AXMatte", "AXRelevanceIndicator",
     ]
 
-    /// Paste unless there is evidence the focus is not an input: disabled or
-    /// secure focus and known non-input roles refuse; text roles with a settable
-    /// value, selected text or selection range are writable; everything else is opaque.
+    /// A writable editor exposes a settable value, selected text or selection range.
+    /// Disabled controls, secure fields and known non-input roles are non-writable.
     public var capability: TextInputCapability {
         guard enabled, !secure else { return .notWritable }
         if isTextControl {

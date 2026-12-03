@@ -186,7 +186,7 @@ final class AppState: ObservableObject {
         case "screen-context": phase = "recording"; hudKind = .live; screenContextTermCount = 12
         case "screen-context-compact": phase = "recording"; hudKind = .compact; screenContextTermCount = 12
         case "processing": phase = "processing"; hudKind = .live
-        case "paste-sent": presentQueuedPaste(hudText, opaque: true, bundleID: "com.example.preview", applicationName: "Preview Browser")
+        case "paste-sent": presentQueuedPaste(hudText, offerCopy: true, bundleID: "com.example.preview", applicationName: "Preview Browser")
         case "failure": hudKind = .failure; hudText = liveTranscript; error = "The speech connection ended before the final result."
         case "notice": hudKind = .notice; hudText = ""; error = "Nothing to insert yet. Dictate first."
         case "long-result": hudKind = .result; hudText = Array(repeating: "这是用于检查长文本滚动的示例，不会发送到任何模型。", count: 18).joined(separator: "\n")
@@ -657,10 +657,9 @@ final class AppState: ObservableObject {
                 // the receipt window and clipboard restoration finish under the lease.
                 let sent = try await TextInsertion.send(output, binding: binding, start: destination)
                 guard generation == id else { return }
-                traceTake(id) { $0.insertion = "queued"; $0.deliveryRole = sent.target.role }
-                if !sent.target.opaqueApplication { hideHUD?() }
-                if (mode == .polish || mode == .verbatim), configuration.vocabulary.learnFromCorrections {
-                    observeCorrections(to: output, in: sent.target, configuration: configuration)
+                traceTake(id) { $0.insertion = "queued"; $0.deliveryRole = sent.target?.role }
+                if (mode == .polish || mode == .verbatim), configuration.vocabulary.learnFromCorrections, let target = sent.target {
+                    observeCorrections(to: output, in: target, configuration: configuration)
                 }
                 delivery = sent
             } catch {
@@ -676,10 +675,8 @@ final class AppState: ObservableObject {
         gesture.reset(); recordingLocked = false; heldAction = nil; finishWhenReady = false
         phase = "idle"; level = 0; runSpeechKey = ""; runWritingKey = ""; liveFeed = nil
         recordTakeDiagnostics(id, audioSeconds: duration, outcome: "completed")
-        let pasted = delivery?.target, opaqueDelivery = pasted?.opaqueApplication == true
-        if delivery != nil { presentQueuedPaste(output, opaque: opaqueDelivery, bundleID: pasted?.bundleID, applicationName: pasted?.name) }
+        if let delivery { presentDelivery(delivery, text: output, id: id) }
         else if !wroteDraft { hudText = output; hudKind = .result; showHUD?() }
-        if let delivery { awaitDeliveryOutcome(delivery, id: id, opaque: opaqueDelivery) }
         if mode == .polish || mode == .verbatim {
             resultBeforeCorrection = output
             if let sample = VocabularyLearningSample(source: .dictation, before: raw, after: output) {
@@ -1097,8 +1094,7 @@ extension AppState {
                 let sent = try await TextInsertion.send(text, binding: .currentInput)
                 guard generation == id else { return }
                 phase = "idle"
-                presentQueuedPaste(text, opaque: sent.target.opaqueApplication, bundleID: sent.target.bundleID, applicationName: sent.target.name)
-                awaitDeliveryOutcome(sent, id: id, opaque: sent.target.opaqueApplication)
+                presentDelivery(sent, text: text, id: id)
             } catch {
                 guard !(error is CancellationError) else { return }
                 reinsertFallback(copyCardText, id: id, error: error)
@@ -1107,10 +1103,12 @@ extension AppState {
     }
     /// Applies the final status once the background receipt window ends, unless a
     /// newer run or a cancel has replaced the generation meanwhile.
-    private func awaitDeliveryOutcome(_ delivery: TextInsertionDelivery, id: UUID, opaque: Bool) {
+    private func presentDelivery(_ delivery: TextInsertionDelivery, text: String, id: UUID) {
+        let fallback = delivery.needsCopyFallback
+        presentQueuedPaste(text, offerCopy: fallback, bundleID: delivery.target?.bundleID, applicationName: delivery.target?.name)
         Task { @MainActor [weak self] in
             let outcome = await delivery.outcome.value
-            self?.applyDeliveryOutcome(outcome, id: id, opaque: opaque)
+            self?.applyDeliveryOutcome(outcome, id: id, offerCopy: fallback)
         }
     }
     /// Status and header of the result card left up after a paste into an
@@ -1126,14 +1124,14 @@ extension AppState {
         hideHUD?()
     }
     /// Called once Command-V is queued. A writable editor or terminal hides the
-    /// HUD. An opaque target can offer a copy card when the caller supplies text.
-    func presentQueuedPaste(_ text: String, opaque: Bool, bundleID: String? = nil, applicationName: String? = nil) {
+    /// HUD. Other targets offer a copy card according to the app’s saved preference.
+    func presentQueuedPaste(_ text: String, offerCopy: Bool, bundleID: String? = nil, applicationName: String? = nil) {
         pasteConfirmationApp = nil
         let app = bundleID.flatMap { id in
             id.isEmpty ? nil : PasteConfirmationApp(bundleID: id, name: applicationName ?? id)
         }
         let hidden = app.map { device.hiddenPasteConfirmationApps[$0.bundleID] != nil } ?? false
-        guard opaque else { hudKind = .compact; hideHUD?(); return }
+        guard offerCopy else { hudKind = .compact; hideHUD?(); return }
         guard !hidden || !error.isEmpty else {
             status = "Paste sent · check the input field"
             hudKind = .compact; hideHUD?(); return
@@ -1163,13 +1161,13 @@ extension AppState {
             device = updated
         } catch { self.error = .init(error: error) }
     }
-    func applyDeliveryOutcome(_ outcome: TextInsertionOutcome, id: UUID, opaque: Bool = false) {
+    func applyDeliveryOutcome(_ outcome: TextInsertionOutcome, id: UUID, offerCopy: Bool = false) {
         guard generation == id else { return }
         switch outcome {
         case .confirmed: status = "Text inserted"
         case .sentToTerminal: status = "Paste sent to terminal"
         // An opaque paste cannot be observed; its card's status stays in place.
-        case .sentWithoutConfirmation: status = opaque && hudPasteSent ? Self.opaquePasteStatus : "Paste sent · check the input field"
+        case .sentWithoutConfirmation: status = offerCopy && hudPasteSent ? Self.opaquePasteStatus : "Paste sent · check the input field"
         }
     }
     private func reinsertFallback(_ copyCardText: String?, id: UUID, error: Error) {

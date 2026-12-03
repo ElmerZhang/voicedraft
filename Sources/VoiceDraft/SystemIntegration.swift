@@ -36,7 +36,12 @@ enum TextInsertionOutcome: Equatable { case confirmed, sentToTerminal, sentWitho
 /// per-app mute and correction observation use it, not the take-start capture.
 struct TextInsertionDelivery {
     let outcome: Task<TextInsertionOutcome, Never>
-    let target: InputTarget
+    let target: InputTarget?
+    /// Only a recognized writable editor or terminal can dispense with the Copy card.
+    var needsCopyFallback: Bool {
+        guard let target else { return true }
+        return !target.editable || target.secure || target.opaqueApplication
+    }
 }
 
 @MainActor
@@ -94,17 +99,16 @@ enum TextInsertion {
             focused: focused.map(capabilities), editor: editor.map(capabilities),
             standardWindow: standardWindow, modalWindow: modalWindow)
         report("KeyboardSurfacePolicy.accepts", "\(terminalSurface)")
-        // Paste unless there is evidence the focus is not an input: an opaque
-        // focus, or no focused element at all, is pasted into when a focused
-        // window exists. Opaque targets are insertion-only: no selection or value.
+        // An opaque surface with a focused window can accept keyboard input
+        // without exposing an editor value or selection.
         let candidate = editor ?? focused
         let opaqueApplication = !terminalSurface && KeyboardSurfacePolicy.acceptsOpaque(
             focused: candidate.map(capabilities), focusedWindow: window != nil)
         report("KeyboardSurfacePolicy.acceptsOpaque", "\(opaqueApplication)")
         let element = editor ?? focused
-        let range = element.flatMap(selectedRange)
-        let selection = opaqueApplication ? "" : element.flatMap { attribute($0, kAXSelectedTextAttribute) as? String } ?? ""
         let secure = element.flatMap { attribute($0, kAXSubroleAttribute) as? String } == "AXSecureTextField"
+        let range = secure ? nil : element.flatMap(selectedRange)
+        let selection = secure || opaqueApplication ? "" : element.flatMap { attribute($0, kAXSelectedTextAttribute) as? String } ?? ""
         // Focus can change while a remote AX provider answers traversal reads.
         let frontmost = NSWorkspace.shared.frontmostApplication?.processIdentifier == app.processIdentifier
         // Short-circuits like a single guard unless traced, so production reads stay the same.
@@ -129,7 +133,7 @@ enum TextInsertion {
             ?? window.map { attribute($0, kAXRoleAttribute) as? String ?? kAXWindowRole }
         return InputTarget(pid: app.processIdentifier, name: app.localizedName ?? "App",
                            element: element, window: window, range: range, selection: selection,
-                           value: terminalSurface || opaqueApplication ? nil : editor.flatMap { attribute($0, kAXValueAttribute) as? String }, secure: secure,
+                           value: secure || terminalSurface || opaqueApplication ? nil : editor.flatMap { attribute($0, kAXValueAttribute) as? String }, secure: secure,
                            editable: editable,
                            keyboardSurface: terminalSurface || opaqueApplication,
                            opaqueApplication: opaqueApplication,
@@ -179,8 +183,7 @@ enum TextInsertion {
     }
     /// Re-captures a pending Electron target until a writable editor appears, the
     /// app changes, or the bounded retry window ends. Returns a same-process
-    /// writable target, or nil to keep the original target (an opaque fallback
-    /// paste, or the copy card when it is not editable).
+    /// writable target, or nil if the editor remains unavailable.
     static func refreshPending(_ target: InputTarget) async -> InputTarget? {
         let deadline = ElectronAccessibilityPolicy.retryDeadline(enabledAt: electronEnabled[target.pid]?.at,
                                                                  now: ProcessInfo.processInfo.systemUptime)
@@ -304,7 +307,7 @@ enum TextInsertion {
         return result
     }
 
-    private static func validatedTarget(binding: InsertionBinding, start: InputTarget?) throws -> (target: InputTarget, fresh: InputTarget) {
+    private static func validatedTarget(binding: InsertionBinding, start: InputTarget?) throws -> (target: InputTarget?, fresh: InputTarget?) {
         let current = capture()
         func snapshot(_ t: InputTarget?) -> InsertionTargetPolicy.Snapshot? {
             t.map { .init(pid: $0.pid, editable: $0.editable, secure: $0.secure, opaque: $0.opaqueApplication, keyboardSurface: $0.keyboardSurface) }
@@ -320,7 +323,7 @@ enum TextInsertion {
         switch (decision, start, current) {
         case (.blocked(let reason), _, _): throw InsertionFailure(reason, deliveryRole: current?.role)
         case (.start, let start?, let now?): return (start, now)
-        case (.current, _, let now?): return (now, now)
+        case (.current, _, _): return (current, current)
         default: throw InsertionFailure(.noFocus)
         }
     }
@@ -352,7 +355,7 @@ enum TextInsertion {
         }
         postEvent(down); postEvent(up)
         let policy = InsertionReceiptPolicy(keyboardSurface: fresh?.keyboardSurface == true)
-        let element = policy.observesAccessibility ? fresh?.element : nil
+        let element = policy.observesAccessibility && fresh?.writable == true && fresh?.secure == false ? fresh?.element : nil
         let receipt = fresh.map { input in
             let range = nsRange(input.range) ?? (input.value == "" ? NSRange(location: 0, length: 0) : nil)
             return TextInsertionReceipt(value: input.value, range: range, replacement: text)

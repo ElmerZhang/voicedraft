@@ -38,13 +38,13 @@ final class DeliveryOutcomeTests: XCTestCase {
             var shown = 0, hidden = 0
             state.showHUD = { shown += 1 }; state.hideHUD = { hidden += 1 }
             let id = state.generation
-            state.presentQueuedPaste("Synthetic dictation", opaque: true)
+            state.presentQueuedPaste("Synthetic dictation", offerCopy: true)
             XCTAssertEqual(state.hudKind, .result)
             XCTAssertEqual(state.hudText, "Synthetic dictation")
             XCTAssertEqual(state.status, "Paste sent · copy here if nothing appeared")
             XCTAssertTrue(state.hudPasteSent)
             XCTAssertEqual(shown, 1); XCTAssertEqual(hidden, 0)
-            state.applyDeliveryOutcome(.sentWithoutConfirmation, id: id, opaque: true)
+            state.applyDeliveryOutcome(.sentWithoutConfirmation, id: id, offerCopy: true)
             XCTAssertEqual(state.status, "Paste sent · copy here if nothing appeared")
             XCTAssertTrue(state.hudPasteSent)
             XCTAssertTrue(state.handleEscape(hudVisible: true), "Escape closes the card")
@@ -55,7 +55,7 @@ final class DeliveryOutcomeTests: XCTestCase {
     @MainActor
     func testDirectPasteClosesAnExistingOpaquePasteCard() {
         let state = AppState(preview: true)
-        state.presentQueuedPaste("First take", opaque: true, bundleID: "example.editor")
+        state.presentQueuedPaste("First take", offerCopy: true, bundleID: "example.editor")
         var hidden = false
         state.hideHUD = { hidden = true }
         state.showHUD = { XCTFail("Re-inserting should not open the copy card") }
@@ -82,17 +82,33 @@ final class DeliveryOutcomeTests: XCTestCase {
         XCTAssertEqual(state.result, "Synthetic dictation")
     }
 
+    func testCopyFallbackAfterPostingWithUnrecognizedFocus() {
+        let outcome = Task { TextInsertionOutcome.sentWithoutConfirmation }
+        func delivery(editable: Bool, opaque: Bool = false, keyboard: Bool = false, secure: Bool = false) -> TextInsertionDelivery {
+            let target = InputTarget(pid: 10, name: "Test", element: nil, window: nil, range: nil,
+                selection: "", value: nil, secure: secure, editable: editable, keyboardSurface: keyboard,
+                opaqueApplication: opaque)
+            return TextInsertionDelivery(outcome: outcome, target: target)
+        }
+        XCTAssertTrue(TextInsertionDelivery(outcome: outcome, target: nil).needsCopyFallback)
+        XCTAssertTrue(delivery(editable: false).needsCopyFallback) // e.g. Muse reporting AXButton.
+        XCTAssertTrue(delivery(editable: false, secure: true).needsCopyFallback)
+        XCTAssertTrue(delivery(editable: true, opaque: true, keyboard: true).needsCopyFallback)
+        XCTAssertFalse(delivery(editable: true).needsCopyFallback)
+        XCTAssertFalse(delivery(editable: true, keyboard: true).needsCopyFallback)
+    }
+
     func testWritableOrTerminalPasteHidesTheHUD() async {
         await MainActor.run {
             let state = AppState(preview: true)
             var shown = 0, hidden = 0
             state.showHUD = { shown += 1 }; state.hideHUD = { hidden += 1 }
             let id = state.generation
-            state.presentQueuedPaste("Synthetic dictation", opaque: false)
+            state.presentQueuedPaste("Synthetic dictation", offerCopy: false)
             XCTAssertEqual(state.hudKind, .compact)
             XCTAssertFalse(state.hudPasteSent)
             XCTAssertEqual(shown, 0); XCTAssertEqual(hidden, 1)
-            state.applyDeliveryOutcome(.sentWithoutConfirmation, id: id, opaque: false)
+            state.applyDeliveryOutcome(.sentWithoutConfirmation, id: id, offerCopy: false)
             XCTAssertEqual(state.status, "Paste sent · check the input field")
         }
     }

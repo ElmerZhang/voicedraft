@@ -230,6 +230,22 @@
    ]
   },
   {
+   "id": "move-period-before-next-step",
+   "transcript": "先按清单核对一遍，核对完之后。\n把 QA 报告发给我。",
+   "accepted": ["先按清单核对一遍。核对完之后把 QA 报告发给我。"]
+  },
+  {
+   "id": "join-condition-with-consequence",
+   "transcript": "如果仓库还有货。\n就给我留两箱。",
+   "accepted": ["如果仓库还有货，就给我留两箱。", "如果仓库还有货就给我留两箱。"]
+  },
+  {
+   "id": "keep-standalone-time-answer",
+   "transcript": "什么时候寄样品？验收之后。\n地址写在箱子上。",
+   "note": "The time phrase answers the question. The separate address instruction may keep its own line.",
+   "accepted": ["什么时候寄样品？验收之后。地址写在箱子上。", "什么时候寄样品？验收之后。\n地址写在箱子上。"]
+  },
+  {
    "id": "break-at-topic-change",
    "transcript": "温室的玻璃已经换好了。\n周末可以把花搬进去。再说下个月的读书会。书单周五发给大家。",
    "accepted": [

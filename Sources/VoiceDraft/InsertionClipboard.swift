@@ -1,8 +1,12 @@
 import AppKit
+import UniformTypeIdentifiers
 
 struct InsertionClipboardSnapshot {
     let generation: Int
     let items: [[NSPasteboard.PasteboardType: Data]]
+    // AppKit exposes legacy pasteboard names as dynamic UTIs when enumerating an item's types.
+    private static let weChatRichText = "com.trolltech.anymime.WeChat_RichEdit_Format"
+    private static let legacyPasteboardName = UTTagClass(rawValue: "com.apple.nspboard-type")
 
     static func capture(_ board: NSPasteboard, maximumBytes: Int) -> Self? {
         let generation = board.changeCount
@@ -12,7 +16,15 @@ struct InsertionClipboardSnapshot {
         for item in board.pasteboardItems ?? [] {
             var formats: [NSPasteboard.PasteboardType: Data] = [:]
             for type in item.types {
-                guard let data = item.data(forType: type), data.count <= remaining else { return nil }
+                guard let data = item.data(forType: type) else {
+                    // WeChat can advertise a rich-text representation without supplying it.
+                    // Only the same item's readable plain text can stand in for that promise.
+                    let legacyNames = UTType(type.rawValue)?.tags[legacyPasteboardName] ?? []
+                    guard item.types.contains(.string),
+                          type.rawValue == weChatRichText || legacyNames.contains(weChatRichText) else { return nil }
+                    continue
+                }
+                guard data.count <= remaining else { return nil }
                 remaining -= data.count; formats[type] = data
             }
             items.append(formats)

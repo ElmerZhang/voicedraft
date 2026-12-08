@@ -5,6 +5,49 @@ import XCTest
 
 final class InsertionClipboardTests: XCTestCase {
     @MainActor
+    func testRepeatPasteWithUnfulfilledWeChatFormatRestoresTextAndRichData() async throws {
+        let board = NSPasteboard.withUniqueName()
+        defer { board.releaseGlobally() }
+        let weChat = NSPasteboard.PasteboardType("com.trolltech.anymime.WeChat_RichEdit_Format")
+        let richText = Data(#"{\rtf1 original}"#.utf8)
+        board.declareTypes([weChat, .rtf, .string], owner: nil)
+        XCTAssertTrue(board.setString("original", forType: .string))
+        XCTAssertTrue(board.setData(richText, forType: .rtf))
+        XCTAssertNil(board.data(forType: weChat))
+
+        let snapshot = await InsertionClipboardReader().read(name: board.name)
+        let previous = try XCTUnwrap(snapshot)
+        var events: [CGEventType] = []
+        let outcome = try TextInsertion.postPaste("last result", previous: previous, fresh: nil, board: board) { event in
+            events.append(event.type)
+            XCTAssertEqual(board.string(forType: .string), "last result")
+        }
+        _ = await outcome.value
+        XCTAssertEqual(events, [.keyDown, .keyUp])
+        XCTAssertEqual(board.string(forType: .string), "original")
+        XCTAssertEqual(board.data(forType: .rtf), richText)
+    }
+
+    @MainActor
+    func testWeChatRichTextIsPreservedWhenSuppliedAndRequiredWithoutPlainText() throws {
+        let board = NSPasteboard.withUniqueName()
+        defer { board.releaseGlobally() }
+        let weChat = NSPasteboard.PasteboardType("com.trolltech.anymime.WeChat_RichEdit_Format")
+        board.declareTypes([weChat], owner: nil)
+        XCTAssertNil(InsertionClipboardSnapshot.capture(board, maximumBytes: 1024))
+
+        let bytes = Data([1, 2, 3])
+        board.declareTypes([weChat, .string], owner: nil)
+        XCTAssertTrue(board.setString("original", forType: .string))
+        XCTAssertTrue(board.setData(bytes, forType: weChat))
+        let snapshot = try XCTUnwrap(InsertionClipboardSnapshot.capture(board, maximumBytes: 1024))
+        let generation = board.clearContents()
+        snapshot.restore(board, ifGeneration: generation)
+        XCTAssertEqual(board.string(forType: .string), "original")
+        XCTAssertEqual(board.data(forType: weChat), bytes)
+    }
+
+    @MainActor
     func testPasteWithoutInputTargetPostsOneCommandVAndRestoresClipboard() async throws {
         let board = NSPasteboard.withUniqueName()
         defer { board.releaseGlobally() }

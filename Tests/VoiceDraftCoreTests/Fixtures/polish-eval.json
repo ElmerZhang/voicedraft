@@ -53,6 +53,48 @@
    ]
   },
   {
+   "id": "restarted-subject-verb",
+   "note": "Unpunctuated restart of subject and verb (你帮 + 你帮我); the pronoun must not be rewritten to make the repeat grammatical.",
+   "transcript": "你帮你帮我看一下这个八音盒，如果我自己仿做一个的话，大概要多少时间？时间的主要都花在什么地方？",
+   "accepted": [
+    "你帮我看一下这个八音盒，如果我自己仿做一个的话，大概要多少时间？时间的主要都花在什么地方？",
+    "你帮我看一下这个八音盒，如果我自己仿做一个的话，大概要多少时间？时间主要都花在什么地方？"
+   ]
+  },
+  {
+   "id": "restarted-subject-verb-2",
+   "note": "Same shape with another verb.",
+   "transcript": "你给你给我留两张票，周六晚上那场。",
+   "accepted": [
+    "你给我留两张票，周六晚上那场。"
+   ]
+  },
+  {
+   "id": "keep-reciprocal-phrase",
+   "note": "Two complete clauses that share words are not a restart.",
+   "transcript": "你帮我，我帮你，这面墙很快就能刷完。",
+   "accepted": [
+    "你帮我，我帮你，这面墙很快就能刷完。"
+   ]
+  },
+  {
+   "id": "keep-reciprocal-phrase-2",
+   "note": "Same shape with another verb.",
+   "transcript": "你教我，我教你，这门课很快就能学完。",
+   "accepted": [
+    "你教我，我教你，这门课很快就能学完。"
+   ]
+  },
+  {
+   "id": "keep-reciprocal-phrase-unpunctuated",
+   "note": "Same without the recognizer's comma.",
+   "transcript": "你帮我我帮你，这面墙很快就能刷完。",
+   "accepted": [
+    "你帮我我帮你，这面墙很快就能刷完。",
+    "你帮我，我帮你，这面墙很快就能刷完。"
+   ]
+  },
+  {
    "id": "collapse-affirmation-repeat",
    "note": "repeated reply word is written once (2026-11-09 rule change)",
    "transcript": "对、对、对，就是这样。",

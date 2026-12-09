@@ -95,6 +95,8 @@ final class WritingLanguageTests: XCTestCase {
                 XCTAssertEqual(system.contains("Treat line breaks in recognized speech as possible pauses"), mode == .polish)
                 XCTAssertEqual(system.contains("Omit a pause comma inside a continuous phrase"), mode == .polish)
                 XCTAssertEqual(system.contains("Output: 先校一遍画稿。校完以后把 PDF 发给我。"), mode == .polish)
+                XCTAssertEqual(system.contains("Cleaned: 你替我问一下前台，如果今天寄不出去的话，最晚哪天能到？"), mode == .polish)
+                XCTAssertEqual(system.contains("It is a restart only when the second run begins with the same word as the first"), mode == .polish)
                 XCTAssertEqual(system.contains("Output: 什么时候装框？晾干以后。下一张用蓝纸。"), mode == .polish)
                 XCTAssertEqual(system.contains("tone, numbers and the speaker's paragraph breaks"), mode == .translate)
                 XCTAssertEqual(system.contains("Polish language-preservation rules"), mode == .polish)

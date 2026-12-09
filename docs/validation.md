@@ -1,5 +1,15 @@
 # Validation record
 
+## 2026-12-09 · Polish removes an unpunctuated restart of a clause opening
+
+A dictation that restarted its opening words with no pause (recognized as 你帮你帮我看一下…) came out as 你帮我帮我看一下…: the model rewrote a word of the unfinished run instead of deleting the run. The stutter rule now names this shape, forbids rewriting the unfinished run, and limits it to a second run that begins with the same word as the first, so 你帮我，我帮你 keeps both clauses.
+
+- Corpus: five synthetic cases added (`restarted-subject-verb`, `restarted-subject-verb-2`, `keep-reciprocal-phrase`, `keep-reciprocal-phrase-2`, `keep-reciprocal-phrase-unpunctuated`); 51 cases in total.
+- Polish evaluation, three repeats of the whole corpus on qwen3.7-flash-2026-07-15: previous prompt 127/153, new prompt 136/153. `restarted-subject-verb` went from 0/3 to 3/3 and `keep-reciprocal-phrase-unpunctuated` from 0/3 to 3/3; twelve repeats of the five new cases passed 60/60. No case that passed before dropped to zero. `keep-hedge-particles` varies under both prompts (3/12 before, 5/12 after: the model sometimes ends the first sentence with a period).
+- Rejected wording: a guard example with another verb (你教我，我教你) was copied into the output of a similar input in 1 to 2 of 12 runs, and without any guard the new rule removed the second clause of 你帮我，我帮你 in 12 of 12 runs.
+
+The recorded run counted 429 tests, 6 skipped, and zero failures. The evaluation sent synthetic sentences only.
+
 ## 2026-11-10 · Draft window: long-form writing one paragraph per take
 
 Covered caret insertion and replacement, UTF-16 selections, per-take undo, export and draft routing with synthetic fixtures.

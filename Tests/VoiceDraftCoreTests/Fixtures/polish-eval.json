@@ -70,6 +70,39 @@
    ]
   },
   {
+   "id": "repeated-word-group",
+   "note": "A complete word group said twice with no punctuation.",
+   "transcript": "你帮我帮我查一下这台缝纫机，如果我自己修的话，大概要多久？",
+   "accepted": [
+    "你帮我查一下这台缝纫机，如果我自己修的话，大概要多久？",
+    "你帮我查一下这台缝纫机，如果我自己修的话大概要多久？"
+   ]
+  },
+  {
+   "id": "multiple-restarts",
+   "note": "Several restarts in a row, of different lengths; every repetition goes, not only the last.",
+   "transcript": "你帮我帮我帮帮帮我把抽屉里面的信件整理一下。",
+   "accepted": [
+    "你帮我把抽屉里面的信件整理一下。"
+   ]
+  },
+  {
+   "id": "multiple-restarts-2",
+   "note": "Same with another opening.",
+   "transcript": "我想我想我我想把这盆花搬到阳台上。",
+   "accepted": [
+    "我想把这盆花搬到阳台上。"
+   ]
+  },
+  {
+   "id": "multiple-restarts-3",
+   "note": "Three-character opening restarted several times. Open case: not yet passing.",
+   "transcript": "我们先我们先先我们先把会议室订下来，下午再通知大家。",
+   "accepted": [
+    "我们先把会议室订下来，下午再通知大家。"
+   ]
+  },
+  {
    "id": "keep-reciprocal-phrase",
    "note": "Two complete clauses that share words are not a restart.",
    "transcript": "你帮我，我帮你，这面墙很快就能刷完。",
@@ -87,7 +120,7 @@
   },
   {
    "id": "keep-reciprocal-phrase-unpunctuated",
-   "note": "Same without the recognizer's comma.",
+   "note": "Same without the recognizer's comma. Open case: fails under the 2026-12-09 prompt, as it did before that day.",
    "transcript": "你帮我我帮你，这面墙很快就能刷完。",
    "accepted": [
     "你帮我我帮你，这面墙很快就能刷完。",

@@ -1,5 +1,17 @@
 # Validation record
 
+## 2026-12-09 · Polish removes several restarts in a row
+
+After the change below, a take with several restarts of different lengths (recognized as 你帮我帮我帮帮帮我把…) still came out with one repetition left (你帮我帮我把…). The stutter rule now says that every run except the last complete one goes.
+
+- Corpus: four synthetic cases added (`repeated-word-group`, `multiple-restarts`, `multiple-restarts-2`, `multiple-restarts-3`); 55 cases in total.
+- Polish evaluation, three repeats of the whole corpus on qwen3.7-flash-2026-07-15: previous prompt (42c545c) 140/165, new prompt 140/165. `multiple-restarts` went from 0/3 to 3/3 (12/12 on twelve repeats); `restarted-subject-verb`, `restarted-subject-verb-2`, `repeated-word-group`, `multiple-restarts-2`, `keep-reciprocal-phrase` and `keep-reciprocal-phrase-2` passed 12/12.
+- Regression accepted: `keep-reciprocal-phrase-unpunctuated` (你帮我我帮你 with no comma) went from 3/3 back to 0/3, its result before this day; the model drops the second clause. This corrects the entry below. The punctuated form passes 12/12.
+- Open case: `multiple-restarts-3` (我们先我们先先我们先把…) fails under both prompts; the model keeps 先先 or drops 把.
+- Rejected wording: example pairs for either shape. A keep pair (你帮我我帮你 or 你教我我教你 in a sentence) was copied into the output of a similar input, and a restart pair with other words lowered `multiple-restarts` to 7/12.
+
+The recorded run counted 429 tests, 6 skipped, and zero failures. The evaluation sent synthetic sentences only.
+
 ## 2026-12-09 · Polish removes an unpunctuated restart of a clause opening
 
 A dictation that restarted its opening words with no pause (recognized as 你帮你帮我看一下…) came out as 你帮我帮我看一下…: the model rewrote a word of the unfinished run instead of deleting the run. The stutter rule now names this shape, forbids rewriting the unfinished run, and limits it to a second run that begins with the same word as the first, so 你帮我，我帮你 keeps both clauses.
